@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title><%= groupsEnabled ? "Group Workout" : "Workout" %></title>
     <%- include('partials/pwa-head') %>
     <% if (isMember && music?.configured?.appleMusic) { %>
@@ -440,8 +440,6 @@
         <% } %>
 
         <script>
-            document.addEventListener('touchmove', function(e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
-
             const sessionId = <%= session.id %>;
             const myUserId  = <%- JSON.stringify(myUserId) %>;
             const initialMemberCount = <%= members.length %>;
