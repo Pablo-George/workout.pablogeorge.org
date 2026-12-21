@@ -89,6 +89,8 @@
             height: 18px;
             flex-shrink: 0;
         }
+        .legal { margin-top: 22px; max-width: 320px; font-size: 12px; line-height: 1.6; color: #b1b1ac; }
+        .legal a { color: inherit; text-decoration: underline; }
     </style>
     <%- include('partials/app-theme') %>
 </head>
@@ -116,5 +118,11 @@
         Sign in with Apple
     </a>
     <% } %>
+
+    <p class="legal">
+        By signing in you agree to the
+        <a href="https://plainclover.com/workout/terms/" target="_blank" rel="noopener">Terms of Service</a> and acknowledge the
+        <a href="https://plainclover.com/workout/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.
+    </p>
 </body>
 </html>
