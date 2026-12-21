@@ -1,0 +1,49 @@
+# Run by hand: puts an image that dev already built onto prod, without rebuilding. Leave the commit empty to promote the
+# head of master; give an older commit to roll back. Infrastructure: plainclover-infrastructure, live/ut/prod/workout
+# (secrets: scripts/workout-prod-ci.sh sets PROD_KUBECONFIG; REGISTRY_TOKEN is shared with the dev workflow).
+name: Promote to prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit to promote (empty = the head of the chosen branch)
+        required: false
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+env:
+  REGISTRY: git.plainclover.com:8443
+  IMAGE: git.plainclover.com:8443/pablo/workout
+  KUBECTL_VERSION: v1.36.4
+
+jobs:
+  deploy-prod:
+    runs-on: docker
+    steps:
+      - name: Tag the tested image as prod
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY" -u pablo --password-stdin
+          sha="${SHA:-$GITHUB_SHA}"
+          tag="sha-${sha:0:12}"
+          docker pull "$IMAGE:$tag"
+          docker tag "$IMAGE:$tag" "$IMAGE:prod"
+          docker push "$IMAGE:prod"
+
+      # The Deployment pulls :prod on every start; changing an annotation on its pod template starts a new pod.
+      - name: Roll out on prod
+        env:
+          PROD_KUBECONFIG: ${{ secrets.PROD_KUBECONFIG }}
+        run: |
+          curl -fsSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
+          chmod +x /usr/local/bin/kubectl
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          printf '%s' "$PROD_KUBECONFIG" >"$KUBECONFIG"
+          kubectl patch deployment workout --type merge -p \
+            "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"plainclover.com/deployed\":\"run${GITHUB_RUN_NUMBER}\"}}}}}"
+          kubectl rollout status deployment/workout --timeout=5m
